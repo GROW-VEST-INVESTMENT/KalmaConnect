@@ -394,6 +394,10 @@ function ProfilePage({ summary, busy, onSave, onUploadPhoto, onRemovePhoto }) {
   const [selectedPhoto, setSelectedPhoto] = useState(null)
   const [photoError, setPhotoError] = useState('')
   const [photoPreview, setPhotoPreview] = useState('')
+  const [emailChangeForm, setEmailChangeForm] = useState({ email: '', currentPassword: '' })
+  const [emailActionBusy, setEmailActionBusy] = useState(false)
+  const [emailActionError, setEmailActionError] = useState('')
+  const [emailActionMessage, setEmailActionMessage] = useState('')
   const photoInput = useRef(null)
   useEffect(() => {
     return () => {
@@ -427,6 +431,40 @@ function ProfilePage({ summary, busy, onSave, onUploadPhoto, onRemovePhoto }) {
     event.preventDefault()
     onSave(phone.trim())
   }
+  const resendVerification = async () => {
+    setEmailActionBusy(true)
+    setEmailActionError('')
+    setEmailActionMessage('')
+    try {
+      const result = await request('/api/auth/email/verification/resend', {
+        method: 'POST',
+        body: { email: profile.email },
+      })
+      setEmailActionMessage(result.message)
+    } catch (reason) {
+      setEmailActionError(reason.message || 'The verification email could not be requested.')
+    } finally {
+      setEmailActionBusy(false)
+    }
+  }
+  const requestEmailChange = async (event) => {
+    event.preventDefault()
+    setEmailActionBusy(true)
+    setEmailActionError('')
+    setEmailActionMessage('')
+    try {
+      const result = await request('/api/auth/email/email-change/request', {
+        method: 'POST',
+        body: emailChangeForm,
+      })
+      setEmailActionMessage(result.message)
+      setEmailChangeForm({ email: '', currentPassword: '' })
+    } catch (reason) {
+      setEmailActionError(reason.message || 'The email change could not be requested.')
+    } finally {
+      setEmailActionBusy(false)
+    }
+  }
   return <PageTitle eyebrow="ACCOUNT" title="My profile" subtitle="Your Kalma Connect identity and access." >
     <div className="profile-layout"><section className="surface-card profile-main"><div className="profile-identity"><span className="large-avatar">{photoPreview || profile.photoUrl ? <img src={photoPreview || profile.photoUrl} alt={`${profile.name || 'Profile'} profile`} /> : profile.name?.[0]?.toUpperCase() || 'K'}</span><div><h3>{profile.name}</h3><p>{profile.email}</p></div></div>
       <div className="profile-photo-controls">
@@ -441,7 +479,20 @@ function ProfilePage({ summary, busy, onSave, onUploadPhoto, onRemovePhoto }) {
         {!profile.photoUploadAvailable && <small className="profile-photo-unavailable">Photo uploads are temporarily unavailable.</small>}
         {photoError && <p className="inline-error" role="alert">{photoError}</p>}
       </div>
-      <div className="detail-list"><Detail label="Full name" value={profile.name} /><Detail label="Email address" value={profile.email} /></div><form className="profile-phone-form" onSubmit={submit}><label>Phone number<input type="tel" maxLength={32} value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="+234 800 000 0000" /><small>Only your phone number can be changed here.</small></label><button className="secondary-button" type="submit" disabled={busy || phone === (profile.phone || '')}>{busy ? 'Saving…' : 'Save phone number'}</button></form></section>
+      <div className="detail-list"><Detail label="Full name" value={profile.name} /><Detail label="Email address" value={profile.email} /></div>
+      {profile.emailVerificationEnabled && <div className="email-verification-panel">
+        <div><strong>{profile.emailVerified ? 'Email verified' : 'Email not verified'}</strong><small>{profile.emailVerified ? 'Your account email is confirmed.' : 'You can sign in and use the app, but sensitive actions require email verification.'}</small></div>
+        {!profile.emailVerified && <button className="secondary-button" type="button" disabled={emailActionBusy} onClick={resendVerification}>{emailActionBusy ? 'Sending…' : 'Resend verification link'}</button>}
+        {emailActionError && <p className="inline-error" role="alert">{emailActionError}</p>}
+        {emailActionMessage && <p className="inline-notice" role="status">{emailActionMessage}</p>}
+        <form className="profile-phone-form" onSubmit={requestEmailChange}>
+          <label>Change email address<input type="email" autoComplete="email" required value={emailChangeForm.email} onChange={(event) => setEmailChangeForm((current) => ({ ...current, email: event.target.value }))} placeholder="New email address" /></label>
+          <label>Current password<input type="password" autoComplete="current-password" required value={emailChangeForm.currentPassword} onChange={(event) => setEmailChangeForm((current) => ({ ...current, currentPassword: event.target.value }))} /></label>
+          <small>Your current email remains active until you confirm the link sent to the new address.</small>
+          <button className="secondary-button" type="submit" disabled={emailActionBusy}>{emailActionBusy ? 'Sending…' : 'Send confirmation link'}</button>
+        </form>
+      </div>}
+      <form className="profile-phone-form" onSubmit={submit}><label>Phone number<input type="tel" maxLength={32} value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="+234 800 000 0000" /><small>Only your phone number can be changed here.</small></label><button className="secondary-button" type="submit" disabled={busy || phone === (profile.phone || '')}>{busy ? 'Saving…' : 'Save phone number'}</button></form></section>
       <section className="surface-card access-card"><p className="eyebrow">YOUR ACCESS</p><h3>Connected to Kalma</h3><p className="muted">Your application and partner permissions are managed by the Kalma team.</p>{associate && <div className="access-row"><span className="access-mark"><Icon name="check" size={16} /></span><span><strong>Associate</strong><small>{associate.assignedRole}</small></span><span className="status-pill approved">Active</span></div>}{partner && <div className="access-row"><span className="access-mark"><Icon name="referrals" size={16} /></span><span><strong>Connect Partner</strong><small>Promo code · {partner.promoCode}</small></span><span className={`status-pill ${partner.status}`}>{partner.status}</span></div>}</section>
     </div>
   </PageTitle>

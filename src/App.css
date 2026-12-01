@@ -239,6 +239,12 @@ a { color: inherit; }
 .profile-phone-form input:focus { border-color: #58917b; }
 .profile-phone-form small { color: #98a29b; font-size: 9px; font-weight: 400; }
 .profile-phone-form .secondary-button { min-width: 115px; }
+.email-verification-panel { display: grid; gap: 12px; margin-top: 15px; padding: 14px; border: 1px solid #e5e9e5; border-radius: 8px; background: #fbfcfa; }
+.email-verification-panel > div:first-child { display: grid; gap: 4px; }
+.email-verification-panel > div:first-child strong { color: #38463d; font-size: 13px; }
+.email-verification-panel > div:first-child small { color: #7d8980; font-size: 10px; line-height: 1.5; }
+.email-verification-panel .profile-phone-form { flex-wrap: wrap; }
+.email-verification-panel .profile-phone-form > small { flex-basis: 100%; }
 .access-card > .eyebrow { margin-bottom: 8px; }
 .access-card > .muted { margin-top: 8px; }
 .access-row { display: flex; align-items: center; gap: 9px; margin-top: 14px; padding-top: 13px; border-top: 1px solid #edf0ec; }
